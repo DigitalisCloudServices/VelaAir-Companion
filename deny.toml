@@ -1,0 +1,30 @@
+# SPDX-FileCopyrightText: 2026 Vela Air Companion contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# cargo-deny: only dependencies a GPL-3.0-or-later program may include, from crates.io.
+
+[advisories]
+version = 2
+yanked = "deny"
+
+[licenses]
+version = 2
+allow = [
+    "Apache-2.0",
+    "BSD-3-Clause",
+    "GPL-3.0-or-later",
+    "ISC",
+    "MIT",
+    "MPL-2.0",
+    "Unicode-3.0",
+    "Zlib",
+]
+unused-allowed-license = "allow"
+
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"

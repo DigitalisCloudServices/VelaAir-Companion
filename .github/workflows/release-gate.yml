@@ -1,0 +1,37 @@
+name: Release gate
+
+# A pull request to main is a release. It must come from dev, with a new version.
+on:
+  pull_request:
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  gate:
+    name: Source branch and version
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Only this repository's dev branch may merge to main
+        env:
+          SOURCE: ${{ github.event.pull_request.head.repo.full_name }}:${{ github.head_ref }}
+          EXPECTED: ${{ github.repository }}:dev
+        run: |
+          test "${SOURCE}" = "${EXPECTED}" || {
+            echo "::error::main takes pull requests from ${EXPECTED} only, not ${SOURCE}"
+            exit 1
+          }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-tags: true
+          fetch-depth: 0
+      - name: The version must not be released yet
+        run: |
+          version="$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[0].version')"
+          if git rev-parse --quiet --verify "refs/tags/v${version}" > /dev/null; then
+            echo "::error::v${version} is already released; set a new version in Cargo.toml"
+            exit 1
+          fi

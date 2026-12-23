@@ -1,0 +1,99 @@
+name: CI
+
+on:
+  push:
+    branches: [dev]
+  pull_request:
+  workflow_call:
+
+permissions: {}
+
+jobs:
+  lint:
+    name: Lint, format, licences, workflows
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Hook versions are pinned in .pre-commit-config.yaml. The read-only token turns on
+      # zizmor's online checks.
+      - name: Run every pre-commit hook
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: pipx run pre-commit==4.7.0 run --all-files --show-diff-on-failure
+
+  secrets:
+    name: Secret scan (full history)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      # Keep the version in step with the pre-commit hook.
+      - name: Scan with gitleaks
+        env:
+          GITLEAKS_VERSION: "8.30.1"
+        run: |
+          set -euo pipefail
+          base="https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}"
+          tarball="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          sums="gitleaks_${GITLEAKS_VERSION}_checksums.txt"
+          dir="$(mktemp -d)"
+          curl -sSfL -o "${dir}/${tarball}" "${base}/${tarball}"
+          curl -sSfL -o "${dir}/${sums}" "${base}/${sums}"
+          grep -F "  ${tarball}" "${dir}/${sums}" > "${dir}/expected.txt"
+          (cd "${dir}" && sha256sum --check --strict expected.txt)
+          tar -xzf "${dir}/${tarball}" -C "${dir}" gitleaks
+          "${dir}/gitleaks" git --redact --no-banner --exit-code 1 .
+
+  test:
+    name: Tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install stable --profile minimal
+      - run: cargo test --locked
+
+  coverage:
+    name: Coverage (100 % of library lines)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install stable --profile minimal --component llvm-tools
+      - uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2.91.7
+        with:
+          tool: cargo-llvm-cov@0.9.4
+      # The programs in src/bin only read arguments and call the library.
+      - run: cargo llvm-cov --locked --lib --fail-under-lines 100 --show-missing-lines
+
+  dependencies:
+    name: Dependencies (cargo-deny)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2.91.7
+        with:
+          tool: cargo-deny@0.22.3
+      - run: cargo deny --locked check

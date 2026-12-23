@@ -1,0 +1,16 @@
+# SPDX-FileCopyrightText: 2026 Vela Air Companion contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Licensing map (https://reuse.software) for files that cannot carry a header.
+version = 1
+
+[[annotations]]
+path = ["*.md", "docs/**", "Cargo.lock", ".github/**", ".gitignore", ".gitattributes", ".editorconfig", ".pre-commit-config.yaml", "rustfmt.toml", "clippy.toml"]
+SPDX-FileCopyrightText = "2026 Vela Air Companion contributors"
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
+# The name and logo are not free to reuse. See TRADEMARKS.md.
+[[annotations]]
+path = ["assets/brand/**"]
+SPDX-FileCopyrightText = "2026 Vela Air"
+SPDX-License-Identifier = "LicenseRef-Vela-Air-Brand"

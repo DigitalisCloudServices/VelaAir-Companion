@@ -1,0 +1,44 @@
+# Vela Air Companion
+
+[![CI](https://github.com/DigitalisCloudServices/VelaAir-Companion/actions/workflows/ci.yml/badge.svg?branch=dev)](https://github.com/DigitalisCloudServices/VelaAir-Companion/actions/workflows/ci.yml)
+
+A free desktop app that connects your flight simulator to Vela Air on your phone or tablet. It is
+being written for X-Plane 11 and 12 and Microsoft Flight Simulator 2020 and 2024, on Windows, Linux
+and macOS.
+
+> **Early development.** There is no release yet, and the simulator links are not built. What works
+> today is a demo flight that checks your phone receives data.
+
+**For simulation only.** Never use simulator data for real navigation.
+
+## Try the demo flight
+
+You need [Rust](https://rustup.rs).
+
+1. Put the computer and the phone on the same Wi-Fi network.
+2. In Vela Air, open the flight simulator link, choose X-Plane and connect.
+3. Run `cargo run -- demo`. Allow it through the firewall if you are asked.
+
+An aircraft circles west of Oxford until you press Ctrl+C. If nothing appears, send straight to the
+phone with its own address: `cargo run -- demo --send-to 192.168.1.20`.
+
+Other EFB apps that read simulator data on UDP port 49002 should work too.
+
+## How it works
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## Contributing
+
+Work lands on the `dev` branch. [AGENTS.md](AGENTS.md) has the rules for people and coding agents.
+
+## Licence
+
+The code is free software under the [GNU General Public License, version 3 or later](LICENSE). You
+may use, change and share it, and sell copies, as long as you pass on the source under the same
+licence.
+
+The licence does not cover the Vela Air name and logo. See [TRADEMARKS.md](TRADEMARKS.md) before you
+publish a changed version.
+
+Not affiliated with Laminar Research, Microsoft or Asobo Studio.
