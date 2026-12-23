@@ -21,6 +21,7 @@ directories = "6.0"
 gethostname = "1.1.0"
 if-addrs = "0.16"
 mdns-sd = "0.23.1"
+socket2 = { version = "0.6", features = ["all"] }
 serde = { version = "1.0", features = ["derive"] }
 thiserror = "2.0"
 tokio = { version = "1.55", features = ["io-util", "macros", "net", "rt-multi-thread", "signal", "sync", "time"] }
@@ -30,6 +31,7 @@ tracing-subscriber = "0.3"
 
 [dev-dependencies]
 proptest = "1.12"
+tokio = { version = "1.55", features = ["test-util"] }
 
 [lints.rust]
 unsafe_code = "forbid"

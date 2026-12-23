@@ -26,7 +26,7 @@ Every lint exception needs a comment that says why. Write for users in plain Bri
 pre-commit install                      # once per clone
 cargo test
 cargo clippy --all-targets -- -D warnings
-cargo llvm-cov --lib --fail-under-lines 100
+cargo llvm-cov --lib --fail-under-lines 99
 cargo deny check
 cargo run -- demo --send-to 127.0.0.1
 ```

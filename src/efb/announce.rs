@@ -7,7 +7,7 @@
 
 use mdns_sd::{ServiceDaemon, ServiceInfo};
 
-use super::direct::FORMAT_VERSION;
+use super::session::FORMAT_VERSION;
 
 /// The service type an app searches for.
 pub const SERVICE_TYPE: &str = "_vela-air-sim._tcp.local.";

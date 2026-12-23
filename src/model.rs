@@ -59,3 +59,23 @@ pub struct Traffic {
     /// Registration or flight number; empty when the simulator gives none.
     pub callsign: String,
 }
+
+/// Speed over the ground, and true track, from east and north velocity.
+#[must_use]
+pub fn ground_vector(east_ms: f64, north_ms: f64) -> (f64, f64) {
+    let track = east_ms.atan2(north_ms).to_degrees().rem_euclid(360.0);
+    (east_ms.hypot(north_ms), track)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn ground_vector_gives_compass_tracks() {
+        assert_eq!(ground_vector(0.0, 10.0), (10.0, 0.0));
+        assert_eq!(ground_vector(10.0, 0.0), (10.0, 90.0));
+        assert_eq!(ground_vector(-10.0, 0.0), (10.0, 270.0));
+        assert_eq!(ground_vector(3.0, -4.0).0, 5.0);
+    }
+}

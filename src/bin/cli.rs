@@ -2,13 +2,18 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The command line program.
 
-use std::net::IpAddr;
+use std::net::{IpAddr, SocketAddr};
 use std::path::PathBuf;
 use std::process::ExitCode;
+use std::time::Duration;
 
 use clap::{Parser, Subcommand};
-use vela_air_companion::feed;
+use tokio::sync::watch;
+use vela_air_companion::feed::{self, Source};
 use vela_air_companion::settings::Settings;
+use vela_air_companion::status::Status;
+
+const SHOW_STATUS_EVERY: Duration = Duration::from_secs(5);
 
 /// Connects flight simulators to Vela Air and other EFB apps.
 #[derive(Debug, Parser)]
@@ -26,6 +31,12 @@ struct Arguments {
 
 #[derive(Debug, Subcommand)]
 enum Command {
+    /// Send the aircraft from X-Plane.
+    Run {
+        /// X-Plane's address, when it is on another computer and is not found by itself.
+        #[arg(long, value_name = "IP:PORT")]
+        xplane: Option<SocketAddr>,
+    },
     /// Fly a made-up aircraft, to check that your EFB app receives data.
     Demo,
 }
@@ -47,11 +58,26 @@ async fn stop_requested() {
     }
 }
 
-async fn run(arguments: Arguments) -> Result<(), Box<dyn std::error::Error>> {
-    let settings = settings(&arguments)?;
-    match arguments.command {
-        Command::Demo => feed::run_demo(settings, stop_requested()).await?,
+/// Print the status every few seconds.
+async fn show(status: watch::Receiver<Status>) {
+    loop {
+        tokio::time::sleep(SHOW_STATUS_EVERY).await;
+        println!("{}", *status.borrow());
     }
+}
+
+async fn run(arguments: Arguments) -> Result<(), Box<dyn std::error::Error>> {
+    let mut settings = settings(&arguments)?;
+    let source = match arguments.command {
+        Command::Demo => Source::Demo,
+        Command::Run { xplane } => {
+            settings.xplane_address = xplane.or(settings.xplane_address);
+            Source::Simulator
+        }
+    };
+    let (sender, status) = watch::channel(Status::default());
+    tokio::spawn(show(status));
+    feed::run(settings, source, sender, stop_requested()).await?;
     Ok(())
 }
 

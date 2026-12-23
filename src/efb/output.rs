@@ -5,6 +5,7 @@
 use std::io;
 
 use super::announce::Announcement;
+use super::apps::AppStatus;
 use super::direct::DirectServer;
 use super::sender::Sender;
 use crate::settings::Settings;
@@ -31,6 +32,18 @@ impl Output {
             datagrams,
             _announcement: settings.announce.then(|| Announcement::start(port)).flatten(),
         })
+    }
+
+    /// The apps that are connected directly.
+    #[must_use]
+    pub fn apps(&self) -> Vec<AppStatus> {
+        self.direct.apps()
+    }
+
+    /// True while no datagram can be sent.
+    #[must_use]
+    pub fn datagrams_failing(&self) -> bool {
+        self.datagrams.is_failing()
     }
 
     /// Send each of `messages` to every app.
@@ -69,7 +82,10 @@ mod tests {
         let mut lines = BufReader::new(stream).lines();
         lines.next_line().await.unwrap();
         output.send_all(&["hello".to_owned()]).await;
-        assert_eq!(lines.next_line().await.unwrap().unwrap(), "hello");
+        let line = lines.next_line().await.unwrap().unwrap();
+        assert!(line == "hello" || line == "PING,1", "{line}");
+        assert_eq!(output.apps().len(), 1);
+        assert!(!output.datagrams_failing());
         let mut buffer = [0; 16];
         let count = listening.recv(&mut buffer).await.unwrap();
         assert_eq!(&buffer[..count], b"hello");

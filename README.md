@@ -6,8 +6,8 @@ A free desktop app that connects your flight simulator to Vela Air on your phone
 being written for X-Plane 11 and 12 and Microsoft Flight Simulator 2020 and 2024, on Windows, Linux
 and macOS.
 
-> **Early development.** There is no release yet, and the simulator links are not built. What works
-> today is a demo flight that checks your phone receives data.
+> **Early development.** There is no release yet. The X-Plane link is built but has not been tried
+> with the real simulator. The Microsoft Flight Simulator link is not built.
 
 **For simulation only.** Never use simulator data for real navigation.
 
@@ -21,6 +21,19 @@ You need [Rust](https://rustup.rs).
 
 An aircraft circles west of Oxford until you press Ctrl+C. If nothing appears, send straight to the
 phone with its own address: `cargo run -- demo --send-to 192.168.1.20`.
+
+## Use X-Plane
+
+1. Start X-Plane. In version 12, open **Settings > Network** and choose **Accept incoming
+   connections**. If X-Plane already sends to an EFB from that page, turn that off.
+2. Run `cargo run -- run` on the same computer.
+
+X-Plane on another computer is found by itself on most networks. If it is not, give its address:
+`cargo run -- run --xplane 192.168.1.5:49000`.
+
+Every five seconds the program prints how the connection is doing, from the simulator to each app.
+
+## Other apps
 
 Other EFB apps that read simulator data on UDP port 49002 should work too.
 

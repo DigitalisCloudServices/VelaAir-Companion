@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Connects desktop flight simulators to Vela Air and other EFB apps on the local network.
 //!
-//! Everything a simulator says becomes the SI types in [`model`]; [`efb`] writes the text
-//! datagrams that EFB apps read. See `docs/ARCHITECTURE.md` for the parts still to come.
+//! A simulator link such as [`xplane`] writes what it hears into a [`simulator::Snapshot`], in
+//! the SI types of [`model`]. [`feed`] sends it on through [`efb`], and publishes a [`status`].
+//! See `docs/ARCHITECTURE.md` for the parts still to come.
 
 #![cfg_attr(
     test,
@@ -21,3 +22,7 @@ pub mod efb;
 pub mod feed;
 pub mod model;
 pub mod settings;
+pub mod simulator;
+pub mod status;
+mod wire;
+pub mod xplane;

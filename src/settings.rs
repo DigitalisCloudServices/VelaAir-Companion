@@ -3,7 +3,7 @@
 //! The user's choices, kept in a TOML file.
 
 use std::io;
-use std::net::IpAddr;
+use std::net::{IpAddr, SocketAddr};
 use std::path::{Path, PathBuf};
 
 use serde::Deserialize;
@@ -18,6 +18,8 @@ pub const DIRECT_PORT: u16 = 49_002;
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Settings {
+    /// X-Plane on another computer; none means find it.
+    pub xplane_address: Option<SocketAddr>,
     /// Phones and tablets to send to; empty means everyone on the local network.
     pub send_to: Vec<IpAddr>,
     /// The UDP port to send to.
@@ -37,6 +39,7 @@ pub struct Settings {
 impl Default for Settings {
     fn default() -> Self {
         Self {
+            xplane_address: None,
             send_to: Vec::new(),
             port: EFB_PORT,
             direct_port: DIRECT_PORT,

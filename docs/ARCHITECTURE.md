@@ -26,9 +26,11 @@ MSFS runs on Windows. The Linux and macOS programs can read it from a Windows PC
                  or TCP                        └─► status ─► window or command line
 ```
 
-Data flows one way. The app never controls the simulator.
+Aircraft data flows one way, and the app never controls the simulator. Apps only send back what
+helps the pilot see how the connection is doing.
 
-1. A **link** talks to one simulator and turns what it says into the types in `model`.
+1. A **link** talks to one simulator and writes what it hears into a `Snapshot`, in the types in
+   `model`.
 2. The **engine** picks the simulator that is sending, and decides when each message goes out.
 3. The **efb** output writes the messages and sends them.
 4. The **status** goes to the window or the command line. They show it and hold no logic.
@@ -50,8 +52,22 @@ Vela Air never switches to a simulator by itself, so step 2 is always the pilot'
 
 The connection carries one message a line, in the same text format as the datagrams. The first
 line is `VELASIM,1,Vela Air Companion,<version>`. The number is the version of the format. A slow
-phone skips to newer data and never gets a queue of old positions. Nothing the phone sends is read
-as a command.
+phone skips to newer data and never gets a queue of old positions.
+
+### A proxy that shows what is happening
+
+X-Plane cannot say whether an EFB hears it. The companion sits between them, so it can. An app on
+the direct connection may send these lines. All are optional, and none can control anything:
+
+| Line | Meaning |
+|---|---|
+| `APP,<name>,<version>` | Which app this is |
+| `PONG,<number>` | The answer to the `PING,<number>` the companion sends every second. It gives the lag. |
+| `SEEN,<positions a second>,<attitudes a second>,<messages not understood>` | What has arrived |
+
+The status then covers the whole path: the simulator and its version, how often it sends, how old
+the last position is, and for each app its name, address, lag, skipped messages and what it says
+it received. An app that sends nothing still works, with less to show.
 
 When the easy way does not work, there is always another one:
 
@@ -79,13 +95,18 @@ computer.
 | `efb::announce` | Announce the direct connection on the local network | Built |
 | `efb::destination` | Work out which addresses to send datagrams to | Built |
 | `efb::sender` | Send a datagram to every address | Built |
+| `efb::session` | One app's connection: messages out, lag and feedback in | Built |
+| `efb::report` | Read the lines an app sends | Built |
+| `efb::apps` | The list of connected apps | Built |
+| `simulator` | The latest news from a simulator, and when it is too old to use | Built |
+| `wire` | Read simulator packets without ever going past the end | Built |
+| `xplane` | Find X-Plane, ask for the aircraft and the traffic, read the replies | Built |
+| `status` | The whole connection in one picture, for the window or command line | Built |
 | `demo` | A made-up aircraft, to test a phone without a simulator | Built |
-| `feed` | Send at the chosen rates (the demo now, the engine later) | Built |
+| `feed` | Send the simulator, or the demo, at the chosen rates and publish the status | Built |
 | `bin/cli` | The command line program | Built |
-| `wire` | Read simulator packets without ever going past the end | Planned |
-| `xplane` | Find X-Plane, ask for the aircraft and the traffic, read the replies | Planned |
 | `simconnect` | Speak the SimConnect protocol over a named pipe or TCP | Planned |
-| `engine` | Choose the live simulator, drop old data, publish the status | Planned |
+| `engine` | Choose the live simulator when there is more than one | Planned |
 | `ui`, `bin/window` | The Vela Air branded window | Planned |
 
 ## Decisions
@@ -183,7 +204,7 @@ These follow Vela Air and the Pyronix integration, using the Rust equivalents.
 |---|---|
 | Format and lint | `rustfmt`; `clippy` pedantic with warnings as errors |
 | Tests | `cargo test` on Windows, Linux and macOS; property tests with `proptest` |
-| Coverage | `cargo llvm-cov`, 100 % of library lines |
+| Coverage | `cargo llvm-cov`, 99 % of library lines |
 | Dependencies | `cargo-deny`: known faults, licences the GPL accepts, trusted sources; daily |
 | Secrets | `gitleaks` |
 | Code scanning | CodeQL |
@@ -195,9 +216,9 @@ These follow Vela Air and the Pyronix integration, using the Rust equivalents.
 
 1. **Foundation** (built): direct connection, discovery, datagrams, settings, demo flight, CI and
    the release workflow.
-2. **X-Plane link**: tested against a fake X-Plane, then the real one.
+2. **X-Plane link** (built): tested against a fake X-Plane. The real 11 and 12 are still to check.
 3. **MSFS link**: tested against a fake server, then MSFS 2020 and 2024.
-4. **Engine**: automatic choice of simulator, and status with the connected phones.
+4. **Engine**: automatic choice of simulator.
 5. **Window**: the branded app, with settings, the address and QR code, and the installer.
 6. **Version 0.1.0**: the first release.
 
