@@ -22,6 +22,8 @@ pub(super) fn bearing(degrees: f64) -> String {
 
 /// `1.4 kB/s`.
 pub(super) fn data_rate(bytes_per_s: f64) -> String {
+    // The sum of no apps is minus zero, and adding zero takes the sign away.
+    let bytes_per_s = bytes_per_s + 0.0;
     if bytes_per_s < 1_000.0 {
         format!("{bytes_per_s:.0} B/s")
     } else {
@@ -57,6 +59,7 @@ mod tests {
 
     #[test]
     fn data_rates_change_unit() {
+        assert_eq!(data_rate(std::iter::empty::<f64>().sum()), "0 B/s");
         assert_eq!((data_rate(999.0), data_rate(1_440.0)), ("999 B/s".into(), "1.4 kB/s".into()));
     }
 
