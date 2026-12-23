@@ -10,10 +10,20 @@ Each part below is marked **Built** or **Planned**. Change the mark in the same 
 | Requirement | Decision |
 |---|---|
 | X-Plane 11 and 12, MSFS 2020 and 2024 | One link per simulator family. The app finds the running one by itself. |
-| Windows, Linux and macOS | One Rust code base. Each system gets a stand-alone program with nothing else to install. |
+| Windows first, then Linux and macOS | One Rust code base. Each system gets a stand-alone program with nothing else to install. |
 | No network setup | The phone finds the computer and connects to it. See [Connecting](#connecting). |
 | Works with today's Vela Air and other EFB apps | Also send the `XGPS`, `XATT` and `XTRAFFIC` text messages those apps already read on UDP port 49002. |
 | Free and open source | GPL-3.0-or-later, with no closed files in the program. The Vela Air name and logo are not licensed. |
+
+The first release is tested on Windows. Linux is built and its automatic tests run, and it may be
+tried with X-Plane 11. macOS is left out of CI and releases for now. The code keeps to what all
+three support, so macOS can be built from source and added back later.
+
+| Simulator | Checked with the real one |
+|---|---|
+| X-Plane 11 | Not yet. This is the version we have. |
+| X-Plane 12 | Not yet. We have no licence, so support rests on the published interface. |
+| MSFS 2020 and 2024 | Not yet; the link is not built. |
 
 MSFS runs on Windows. The Linux and macOS programs can read it from a Windows PC over the network.
 
@@ -135,7 +145,7 @@ TCP from another one. The LGPL library
 reference for the packet layout.
 
 The cost is that Microsoft does not document the packet layout. Tests use a fake server, and each
-release is checked against the real MSFS 2020 and 2024.
+release is checked against the real MSFS.
 
 ### One process, async input and output
 
@@ -193,7 +203,7 @@ tools/          checks used by pre-commit and CI
 - Work lands on `dev`. CI runs on every push and pull request.
 - A release is a pull request from `dev` to `main`. CI refuses any other source branch, and refuses
   a version that is already released.
-- Merging it builds the Windows, Linux and macOS programs, adds checksums and signed build
+- Merging it builds the Windows and Linux programs, adds checksums and signed build
   provenance, creates the `v` tag, and publishes the GitHub release.
 
 ### Quality gates
@@ -203,7 +213,7 @@ These follow Vela Air and the Pyronix integration, using the Rust equivalents.
 | Gate | Tool |
 |---|---|
 | Format and lint | `rustfmt`; `clippy` pedantic with warnings as errors |
-| Tests | `cargo test` on Windows, Linux and macOS; property tests with `proptest` |
+| Tests | `cargo test` on Windows and Linux; property tests with `proptest` |
 | Coverage | `cargo llvm-cov`, 99 % of library lines |
 | Dependencies | `cargo-deny`: known faults, licences the GPL accepts, trusted sources; daily |
 | Secrets | `gitleaks` |
@@ -216,8 +226,8 @@ These follow Vela Air and the Pyronix integration, using the Rust equivalents.
 
 1. **Foundation** (built): direct connection, discovery, datagrams, settings, demo flight, CI and
    the release workflow.
-2. **X-Plane link** (built): tested against a fake X-Plane. The real 11 and 12 are still to check.
-3. **MSFS link**: tested against a fake server, then MSFS 2020 and 2024.
+2. **X-Plane link** (built): tested against a fake X-Plane. The real X-Plane 11 is still to check.
+3. **MSFS link**: tested against a fake server, then the real one.
 4. **Engine**: automatic choice of simulator.
 5. **Window**: the branded app, with settings, the address and QR code, and the installer.
 6. **Version 0.1.0**: the first release.
@@ -225,5 +235,5 @@ These follow Vela Air and the Pyronix integration, using the Rust equivalents.
 Vela Air needs its own change to find and connect to the companion. It can be made at any time,
 because the demo flight is enough to test it.
 
-Later: GDL90 output for other EFB apps, a tray icon, an update check,
+Later: macOS, GDL90 output for other EFB apps, a tray icon, an update check,
 and code signing for Windows and macOS.

@@ -3,8 +3,8 @@
 [![CI](https://github.com/DigitalisCloudServices/VelaAir-Companion/actions/workflows/ci.yml/badge.svg?branch=dev)](https://github.com/DigitalisCloudServices/VelaAir-Companion/actions/workflows/ci.yml)
 
 A free desktop app that connects your flight simulator to Vela Air on your phone or tablet. It is
-being written for X-Plane 11 and 12 and Microsoft Flight Simulator 2020 and 2024, on Windows, Linux
-and macOS.
+being written for X-Plane 11 and 12 and Microsoft Flight Simulator 2020 and 2024. The first release
+will be for Windows, with a Linux build. macOS comes later, and can be built from source meanwhile.
 
 > **Early development.** There is no release yet. The X-Plane link is built but has not been tried
 > with the real simulator. The Microsoft Flight Simulator link is not built.
