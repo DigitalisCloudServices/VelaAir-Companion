@@ -6,8 +6,8 @@ A free desktop app that connects your flight simulator to Vela Air on your phone
 being written for X-Plane 11 and 12 and Microsoft Flight Simulator 2020 and 2024. The first release
 will be for Windows, with a Linux build. macOS comes later, and can be built from source meanwhile.
 
-> **Early development.** There is no release yet. The links to X-Plane and Microsoft Flight Simulator
-> are built, but have not been tried with the real simulators.
+> **Early development.** There is no release yet. The link to Microsoft Flight Simulator works with
+> the real MSFS 2020. The link to X-Plane is built, but has not been tried with the real simulator.
 
 **For simulation only.** Never use simulator data for real navigation.
 

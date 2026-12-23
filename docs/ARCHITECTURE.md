@@ -23,7 +23,7 @@ three support, so macOS can be built from source and added back later.
 |---|---|
 | X-Plane 11 | Not yet. This is the version we have. |
 | X-Plane 12 | Not yet. We have no licence, so support rests on the published interface. |
-| MSFS 2020 | Not yet. This one comes first: we fly it on the development PC. |
+| MSFS 2020 | In flight on 23 December 2026 (1.40.4): position, speed, track and climb agree with the distance flown each second, and 41 other aircraft were read. A pause is not checked yet. |
 | MSFS 2024 | Not yet. |
 
 MSFS runs on Windows. The Linux and macOS programs can read it from a Windows PC over the network.
@@ -258,7 +258,7 @@ These follow Vela Air and the Pyronix integration, using the Rust equivalents.
 1. **Foundation** (built): direct connection, discovery, datagrams, settings, demo flight, CI and
    the release workflow.
 2. **X-Plane link** (built): tested against a fake X-Plane. The real X-Plane 11 is still to check.
-3. **MSFS link** (built): tested against a fake server. The real MSFS 2020 is still to check.
+3. **MSFS link** (built): tested against a fake server. The real MSFS 2020 has been read in flight.
 4. **Engine** (built): automatic choice of simulator.
 5. **Terminal screen and background mode** (built).
 6. **Window**: the branded app, with settings, the address and QR code, and the installer.

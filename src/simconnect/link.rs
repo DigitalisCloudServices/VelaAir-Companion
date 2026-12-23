@@ -105,6 +105,10 @@ mod tests {
         let nobody = TcpListener::bind("127.0.0.1:0").await.unwrap().local_addr().unwrap();
         let (sender, _news) = watch::channel(Snapshot::default());
         assert!(connect_and_read(Some(nobody), &sender).await.is_err());
+        // Not the real pipe: the simulator may be running on the computer that runs this test.
+        #[cfg(windows)]
+        assert!(read_pipe(r"\\.\pipe\vela-air-companion-nobody", &sender).await.is_err());
+        #[cfg(not(windows))]
         assert!(connect_and_read(None, &sender).await.is_err());
     }
 }

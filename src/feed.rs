@@ -191,6 +191,8 @@ mod tests {
         let nobody = UdpSocket::bind("127.0.0.1:0").await.unwrap();
         let settings = Settings {
             xplane_address: Some(nobody.local_addr().unwrap()),
+            // An address that takes no connections, so that a real simulator is not found.
+            msfs_address: Some(nobody.local_addr().unwrap()),
             send_to: vec![Ipv4Addr::LOCALHOST.into()],
             port: efb.local_addr().unwrap().port(),
             direct_port: 0,
