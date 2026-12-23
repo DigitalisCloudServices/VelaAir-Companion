@@ -11,6 +11,9 @@ use serde::Deserialize;
 /// The port EFB apps listen on for simulator data.
 pub const EFB_PORT: u16 = 49_002;
 
+/// The port on this computer that apps connect to directly.
+pub const DIRECT_PORT: u16 = 49_002;
+
 /// Everything the user can change.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(default, deny_unknown_fields)]
@@ -19,6 +22,10 @@ pub struct Settings {
     pub send_to: Vec<IpAddr>,
     /// The UDP port to send to.
     pub port: u16,
+    /// The TCP port on this computer that apps connect to directly.
+    pub direct_port: u16,
+    /// Let apps on the local network find this computer by themselves.
+    pub announce: bool,
     /// Positions a second, 1 to 10.
     pub position_hz: u8,
     /// Attitudes a second, 1 to 20.
@@ -29,7 +36,15 @@ pub struct Settings {
 
 impl Default for Settings {
     fn default() -> Self {
-        Self { send_to: Vec::new(), port: EFB_PORT, position_hz: 1, attitude_hz: 10, traffic: true }
+        Self {
+            send_to: Vec::new(),
+            port: EFB_PORT,
+            direct_port: DIRECT_PORT,
+            announce: true,
+            position_hz: 1,
+            attitude_hz: 10,
+            traffic: true,
+        }
     }
 }
 

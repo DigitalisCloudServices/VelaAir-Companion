@@ -24,6 +24,10 @@ phone with its own address: `cargo run -- demo --send-to 192.168.1.20`.
 
 Other EFB apps that read simulator data on UDP port 49002 should work too.
 
+The program also announces itself on the local network and accepts direct connections on TCP port
+49002. Vela Air cannot use that yet; see
+[Connecting](docs/ARCHITECTURE.md#connecting) for the plan.
+
 ## How it works
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).

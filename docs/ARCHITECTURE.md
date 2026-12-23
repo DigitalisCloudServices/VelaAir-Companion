@@ -11,7 +11,8 @@ Each part below is marked **Built** or **Planned**. Change the mark in the same 
 |---|---|
 | X-Plane 11 and 12, MSFS 2020 and 2024 | One link per simulator family. The app finds the running one by itself. |
 | Windows, Linux and macOS | One Rust code base. Each system gets a stand-alone program with nothing else to install. |
-| Vela Air needs no change | Send the `XGPS`, `XATT` and `XTRAFFIC` text messages Vela Air already reads on UDP port 49002. |
+| No network setup | The phone finds the computer and connects to it. See [Connecting](#connecting). |
+| Works with today's Vela Air and other EFB apps | Also send the `XGPS`, `XATT` and `XTRAFFIC` text messages those apps already read on UDP port 49002. |
 | Free and open source | GPL-3.0-or-later, with no closed files in the program. The Vela Air name and logo are not licensed. |
 
 MSFS runs on Windows. The Linux and macOS programs can read it from a Windows PC over the network.
@@ -20,8 +21,8 @@ MSFS runs on Windows. The Linux and macOS programs can read it from a Windows PC
 
 ```text
  X-Plane 11/12 ──UDP──► xplane link ─────┐
-                                         ├─► engine ─► efb output ──UDP 49002──► Vela Air
- MSFS 2020/2024 ─pipe─► simconnect link ─┘     │
+                                         ├─► engine ─► efb output ◄─TCP 49002── Vela Air
+ MSFS 2020/2024 ─pipe─► simconnect link ─┘     │                └──UDP 49002──► other apps
                  or TCP                        └─► status ─► window or command line
 ```
 
@@ -32,6 +33,40 @@ Data flows one way. The app never controls the simulator.
 3. The **efb** output writes the messages and sends them.
 4. The **status** goes to the window or the command line. They show it and hold no logic.
 
+## Connecting
+
+fs2ff sends datagrams at the network and hopes they arrive. It cannot tell whether anyone hears
+them. Many routers slow down or drop Wi-Fi broadcasts, and a computer with a VPN or a virtual
+machine can send them the wrong way.
+
+So the phone connects to the computer, not the other way round:
+
+1. **Find.** The companion announces itself with standard service discovery (mDNS, also called
+   Bonjour) as `_vela-air-sim._tcp`. The phone lists the computers it finds by name.
+2. **Connect.** The pilot taps one. The phone opens a TCP connection to port 49002 on it.
+3. **Stay connected.** Both ends know when the connection drops, and the phone connects again.
+
+Vela Air never switches to a simulator by itself, so step 2 is always the pilot's choice.
+
+The connection carries one message a line, in the same text format as the datagrams. The first
+line is `VELASIM,1,Vela Air Companion,<version>`. The number is the version of the format. A slow
+phone skips to newer data and never gets a queue of old positions. Nothing the phone sends is read
+as a command.
+
+When the easy way does not work, there is always another one:
+
+| Problem | Way round it | State |
+|---|---|---|
+| Nothing: the network allows discovery | Find and connect, as above | Companion built; Vela Air planned |
+| The network blocks discovery, as guest Wi-Fi often does | Scan a QR code in the companion's window, or type the address it shows, with the fixed port | Planned |
+| The EFB app only listens for datagrams | Datagrams on every network, or to addresses the user gives | Built |
+| The EFB app announces itself, as ForeFlight does on UDP port 63093 | Send datagrams straight to it | Planned |
+| The Windows firewall blocks port 49002 | The installer adds the rule, and the window says when no phone has connected | Planned |
+
+The simulator side sets itself up too: MSFS on the same computer needs no settings, and X-Plane is
+found by its own announcement. The simplest setup is to run the companion on the simulator's
+computer.
+
 ## Modules
 
 | Module | One job | State |
@@ -39,8 +74,11 @@ Data flows one way. The app never controls the simulator.
 | `model` | The aircraft data types, in SI units and degrees | Built |
 | `settings` | The user's choices, in a TOML file | Built |
 | `efb::message` | Write the three text messages; the only place that uses feet and knots | Built |
-| `efb::destination` | Work out which addresses to send to | Built |
-| `efb::sender` | Send a message to every address | Built |
+| `efb::output` | Every way out to an app, behind one `send` | Built |
+| `efb::direct` | The direct connection on TCP port 49002 | Built |
+| `efb::announce` | Announce the direct connection on the local network | Built |
+| `efb::destination` | Work out which addresses to send datagrams to | Built |
+| `efb::sender` | Send a datagram to every address | Built |
 | `demo` | A made-up aircraft, to test a phone without a simulator | Built |
 | `feed` | Send at the chosen rates (the demo now, the engine later) | Built |
 | `bin/cli` | The command line program | Built |
@@ -114,7 +152,8 @@ MSFS. We reviewed its code and its reported issues. No code was copied.
 | Passes callsigns on as they are, so faulty ones reach the EFB ([#45](https://github.com/astenlund/fs2ff/issues/45)) | Send only the letters, digits and hyphens an EFB accepts |
 | Shows only "connected", so a fault is hard to place ([#88](https://github.com/astenlund/fs2ff/issues/88)) | Show message rates in and out |
 | Pads `XATT` to 13 fields for Garmin Pilot | Do the same |
-| Finds a ForeFlight device by its own announcement | Planned, after the first release |
+| Sends without knowing if anyone hears it, so setup is hard to get right ([#77](https://github.com/astenlund/fs2ff/issues/77), [#100](https://github.com/astenlund/fs2ff/issues/100)) | The phone finds the computer and connects to it |
+| Finds a ForeFlight device by its own announcement | Do the same |
 | No tests and no CI | Tests, coverage and CI from the first commit |
 
 ## Repository
@@ -154,12 +193,16 @@ These follow Vela Air and the Pyronix integration, using the Rust equivalents.
 
 ## Build order
 
-1. **Foundation** (built): output, settings, demo flight, CI and the release workflow.
+1. **Foundation** (built): direct connection, discovery, datagrams, settings, demo flight, CI and
+   the release workflow.
 2. **X-Plane link**: tested against a fake X-Plane, then the real one.
 3. **MSFS link**: tested against a fake server, then MSFS 2020 and 2024.
-4. **Engine**: automatic choice of simulator, and status.
-5. **Window**: the branded app, with settings.
+4. **Engine**: automatic choice of simulator, and status with the connected phones.
+5. **Window**: the branded app, with settings, the address and QR code, and the installer.
 6. **Version 0.1.0**: the first release.
 
-Later: finding phones automatically, GDL90 output for other EFB apps, a tray icon, an update check,
+Vela Air needs its own change to find and connect to the companion. It can be made at any time,
+because the demo flight is enough to test it.
+
+Later: GDL90 output for other EFB apps, a tray icon, an update check,
 and code signing for Windows and macOS.

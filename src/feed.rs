@@ -8,7 +8,7 @@ use std::time::Duration;
 use tokio::time::{Interval, MissedTickBehavior, interval};
 
 use crate::demo;
-use crate::efb::{message, sender::Sender};
+use crate::efb::{message, output::Output};
 use crate::settings::Settings;
 
 /// Other aircraft are sent once a second, as the published format asks.
@@ -27,8 +27,7 @@ fn ticker(period: Duration) -> Interval {
 /// When the output socket cannot be opened.
 pub async fn run_demo(settings: Settings, stop: impl Future<Output = ()>) -> io::Result<()> {
     let settings = settings.normalised();
-    let mut sender = Sender::open(settings.send_to, settings.port).await?;
-    tracing::info!(destinations = ?sender.destinations(), "sending the demo flight");
+    let mut output = Output::open(&settings).await?;
     let started = tokio::time::Instant::now();
     let mut position = ticker(Duration::from_secs(1) / u32::from(settings.position_hz));
     let mut attitude = ticker(Duration::from_secs(1) / u32::from(settings.attitude_hz));
@@ -50,7 +49,7 @@ pub async fn run_demo(settings: Settings, stop: impl Future<Output = ()>) -> io:
                 now.iter().filter_map(message::traffic).collect()
             }
         };
-        sender.send_all(&messages).await;
+        output.send_all(&messages).await;
     }
 }
 
@@ -67,6 +66,8 @@ mod tests {
         let settings = Settings {
             send_to: vec![Ipv4Addr::LOCALHOST.into()],
             port: efb.local_addr().unwrap().port(),
+            direct_port: 0,
+            announce: false,
             traffic,
             ..Settings::default()
         };

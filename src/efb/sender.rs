@@ -48,13 +48,6 @@ impl Sender {
         self.failing
     }
 
-    /// Send each of `messages` in turn.
-    pub async fn send_all(&mut self, messages: &[String]) {
-        for text in messages {
-            self.send(text).await;
-        }
-    }
-
     /// Send `text` to every destination. One that fails does not stop the others.
     pub async fn send(&mut self, text: &str) {
         if self.resolved_at.elapsed() >= RESOLVE_EVERY {
