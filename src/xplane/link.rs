@@ -134,8 +134,7 @@ impl Link {
         match reply {
             Reply::Ownship(ownship) => news.send_modify(|n| {
                 n.simulator.get_or_insert_with(|| "X-Plane".into());
-                n.ownship = Some(Heard::now(ownship));
-                n.updates += 1;
+                n.hear_ownship(ownship);
             }),
             Reply::Datarefs(values) => {
                 for (index, value) in values {

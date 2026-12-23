@@ -23,7 +23,8 @@ three support, so macOS can be built from source and added back later.
 |---|---|
 | X-Plane 11 | Not yet. This is the version we have. |
 | X-Plane 12 | Not yet. We have no licence, so support rests on the published interface. |
-| MSFS 2020 and 2024 | Not yet; the link is not built. |
+| MSFS 2020 | Not yet. This one comes first: we fly it on the development PC. |
+| MSFS 2024 | Not yet. |
 
 MSFS runs on Windows. The Linux and macOS programs can read it from a Windows PC over the network.
 
@@ -120,8 +121,8 @@ computer.
 | `demo` | A made-up aircraft, to test a phone without a simulator | Built |
 | `feed` | Send the simulator, or the demo, at the chosen rates and publish the status | Built |
 | `bin/cli` | The command line program | Built |
-| `simconnect` | Speak the SimConnect protocol over a named pipe or TCP | Planned |
-| `engine` | Choose the live simulator when there is more than one | Planned |
+| `simconnect` | Speak the SimConnect protocol over a named pipe or TCP | Built |
+| `engine` | Choose the simulator to follow when more than one is running | Built |
 | `ui`, `bin/window` | The Vela Air branded window | Planned |
 
 ## Decisions
@@ -149,7 +150,8 @@ TCP from another one. The LGPL library
 [node-simconnect](https://github.com/EvenAR/node-simconnect) shows that this works, and is our
 reference for the packet layout.
 
-The cost is that Microsoft does not document the packet layout. Tests use a fake server, and each
+The cost is that Microsoft does not document the packet layout. Tests compare our packets with ones
+captured from node-simconnect, and read replies from a fake server. Each
 release is checked against the real MSFS.
 
 ### One process, async input and output
@@ -166,6 +168,8 @@ command line program is built from the same library, for a PC without a screen a
 
 - **Wrong is worse than missing.** A value no aircraft can have is not sent. The app on the phone
   then says that the data stopped.
+- **A pause is not a flight.** MSFS goes on sending while it is paused, with the speed it had. The
+  same place twice at flying speed is not fresh data, so it goes stale and the pause shows.
 - **Old data is not sent.** When a simulator goes quiet for 2 seconds, sending stops. Vela Air
   removes the aircraft after 3 seconds without data.
 - **Nothing latches.** Every failure is retried, and each retry path has a test.
@@ -232,8 +236,8 @@ These follow Vela Air and the Pyronix integration, using the Rust equivalents.
 1. **Foundation** (built): direct connection, discovery, datagrams, settings, demo flight, CI and
    the release workflow.
 2. **X-Plane link** (built): tested against a fake X-Plane. The real X-Plane 11 is still to check.
-3. **MSFS link**: tested against a fake server, then the real one.
-4. **Engine**: automatic choice of simulator.
+3. **MSFS link** (built): tested against a fake server. The real MSFS 2020 is still to check.
+4. **Engine** (built): automatic choice of simulator.
 5. **Window**: the branded app, with settings, the address and QR code, and the installer.
 6. **Version 0.1.0**: the first release.
 

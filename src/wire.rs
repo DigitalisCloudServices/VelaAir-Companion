@@ -55,6 +55,18 @@ impl<'a> Reader<'a> {
     pub(crate) fn f64(&mut self) -> Option<f64> {
         self.array().map(f64::from_le_bytes).filter(|v| v.is_finite())
     }
+
+    /// A text field of fixed `width`, up to its first NUL.
+    pub(crate) fn text(&mut self, width: usize) -> Option<String> {
+        let field = self.bytes(width)?;
+        let text = field.split(|&b| b == 0).next().unwrap_or_default();
+        Some(String::from_utf8_lossy(text).into_owned())
+    }
+
+    /// Everything not yet read.
+    pub(crate) fn rest(self) -> &'a [u8] {
+        self.rest
+    }
 }
 
 #[cfg(test)]
@@ -83,5 +95,12 @@ mod tests {
         assert_eq!(Reader::new(&f32::NAN.to_le_bytes()).f32(), None);
         assert_eq!(Reader::new(&f64::INFINITY.to_le_bytes()).f64(), None);
         assert_eq!(Reader::new(&1.5f64.to_le_bytes()).f64(), Some(1.5));
+    }
+
+    #[test]
+    fn text_stops_at_the_first_nul() {
+        assert_eq!(Reader::new(b"G-ABCD\0junk").text(11).as_deref(), Some("G-ABCD"));
+        assert_eq!(Reader::new(b"FULL").text(4).as_deref(), Some("FULL"));
+        assert_eq!(Reader::new(b"abc").text(4), None);
     }
 }

@@ -10,10 +10,11 @@ use tokio::time::{Instant, Interval, MissedTickBehavior, interval};
 
 use crate::demo;
 use crate::efb::{message, output::Output};
+use crate::engine::Sources;
 use crate::settings::Settings;
 use crate::simulator::{Heard, Snapshot};
 use crate::status::{Status, simulator_line};
-use crate::xplane;
+use crate::{simconnect, xplane};
 
 /// Other aircraft are sent once a second, as the published format asks.
 const TRAFFIC_EVERY: Duration = Duration::from_secs(1);
@@ -41,12 +42,18 @@ pub async fn run(
 ) -> io::Result<()> {
     let settings = settings.normalised();
     let output = Output::open(&settings).await?;
-    let (sender, news) = watch::channel(Snapshot::default());
+    let (first, first_news) = watch::channel(Snapshot::default());
+    let (second, second_news) = watch::channel(Snapshot::default());
+    let sources = Sources::new(vec![first_news, second_news]);
     let read = async {
         match source {
-            Source::Simulator => xplane::link::run(settings.xplane_address, &sender).await,
+            Source::Simulator => {
+                let msfs = simconnect::link::run(settings.msfs_address, &first);
+                let xplane = xplane::link::run(settings.xplane_address, &second);
+                tokio::join!(msfs, xplane).1
+            }
             Source::Demo => {
-                fly_demo(&sender).await;
+                fly_demo(&first).await;
                 Ok(())
             }
         }
@@ -54,7 +61,7 @@ pub async fn run(
     tokio::select! {
         () = stop => Ok(()),
         result = read => result,
-        () = send(&settings, output, &news, &status) => Ok(()),
+        () = send(&settings, output, sources, &status) => Ok(()),
     }
 }
 
@@ -66,9 +73,8 @@ async fn fly_demo(news: &watch::Sender<Snapshot>) {
         let seconds = started.elapsed().as_secs_f64();
         news.send_modify(|n| {
             n.simulator = Some("Demo flight".into());
-            n.ownship = Some(Heard::now(demo::ownship(seconds)));
+            n.hear_ownship(demo::ownship(seconds));
             n.traffic = Some(Heard::now(demo::traffic(seconds)));
-            n.updates += 1;
         });
     }
 }
@@ -83,7 +89,7 @@ fn ticker(period: Duration) -> Interval {
 async fn send(
     settings: &Settings,
     mut output: Output,
-    news: &watch::Receiver<Snapshot>,
+    mut sources: Sources,
     status: &watch::Sender<Status>,
 ) {
     let mut position = ticker(Duration::from_secs(1) / u32::from(settings.position_hz));
@@ -92,22 +98,23 @@ async fn send(
     let mut status_due = ticker(STATUS_EVERY);
     let mut counted = (0, Instant::now());
     loop {
-        // Each arm copies what it needs, so the news is never locked while sending.
         let messages: Vec<String> = tokio::select! {
             _ = position.tick() => {
-                let own = news.borrow().fresh_ownship().copied();
-                own.and_then(|own| message::gps(&own.position)).into_iter().collect()
+                let news = sources.latest();
+                news.fresh_ownship().and_then(|own| message::gps(&own.position)).into_iter().collect()
             }
             _ = attitude.tick() => {
-                let own = news.borrow().fresh_ownship().copied();
+                let news = sources.latest();
+                let own = news.fresh_ownship();
                 own.and_then(|own| message::attitude(&own.attitude)).into_iter().collect()
             }
             _ = traffic.tick(), if settings.traffic => {
-                news.borrow().fresh_traffic().iter().filter_map(message::traffic).collect()
+                sources.latest().fresh_traffic().iter().filter_map(message::traffic).collect()
             }
             _ = status_due.tick() => {
-                output.tell(&simulator_line(&news.borrow()));
-                status.send_replace(describe(&news.borrow(), &output, &mut counted));
+                let news = sources.latest();
+                output.tell(&simulator_line(&news));
+                status.send_replace(describe(&news, &output, &mut counted));
                 Vec::new()
             }
         };

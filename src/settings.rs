@@ -20,6 +20,8 @@ pub const DIRECT_PORT: u16 = 49_002;
 pub struct Settings {
     /// X-Plane on another computer; none means find it.
     pub xplane_address: Option<SocketAddr>,
+    /// MSFS on another computer; none means this one. MSFS must be told to accept it.
+    pub msfs_address: Option<SocketAddr>,
     /// Phones and tablets to send to; empty means everyone on the local network.
     pub send_to: Vec<IpAddr>,
     /// The UDP port to send to.
@@ -40,6 +42,7 @@ impl Default for Settings {
     fn default() -> Self {
         Self {
             xplane_address: None,
+            msfs_address: None,
             send_to: Vec::new(),
             port: EFB_PORT,
             direct_port: DIRECT_PORT,

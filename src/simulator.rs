@@ -54,7 +54,23 @@ pub struct Snapshot {
     pub traffic: Option<Heard<Vec<Traffic>>>,
 }
 
+/// Slower than this, an aircraft may well be standing still, metres per second.
+const MOVING_MS: f64 = 1.0;
+
 impl Snapshot {
+    /// Take in our own aircraft.
+    ///
+    /// A paused simulator can go on sending the same place with the speed it had. That is not
+    /// fresh news of a moving aircraft, so it is left to go stale and the pause shows.
+    pub fn hear_ownship(&mut self, ownship: Ownship) {
+        self.updates += 1;
+        let last = self.ownship.as_ref().map(|own| own.value.position);
+        let frozen = last == Some(ownship.position) && ownship.position.ground_speed_ms > MOVING_MS;
+        if !frozen {
+            self.ownship = Some(Heard::now(ownship));
+        }
+    }
+
     /// Whether the simulator is sending.
     #[must_use]
     pub fn activity(&self) -> Activity {
@@ -101,6 +117,27 @@ mod tests {
         assert_eq!(snapshot.activity(), Activity::Quiet);
         assert!(snapshot.fresh_ownship().is_none());
         assert_eq!(snapshot.fresh_traffic().len(), 0);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn an_aircraft_frozen_in_flight_is_a_pause_and_a_parked_one_is_not() {
+        let mut news = Snapshot { simulator: Some("MSFS 2020".into()), ..Snapshot::default() };
+        let mut parked = demo::ownship(0.0);
+        parked.position.ground_speed_ms = 0.0;
+        for (own, expected) in [
+            (demo::ownship(0.0), Activity::Quiet),
+            (demo::ownship(1.0), Activity::Quiet),
+            (parked, Activity::Live),
+        ] {
+            news.hear_ownship(own);
+            assert_eq!(news.activity(), Activity::Live);
+            for _ in 0..30 {
+                tokio::time::advance(Duration::from_millis(100)).await;
+                news.hear_ownship(own);
+            }
+            assert_eq!(news.activity(), expected);
+        }
+        assert_eq!(news.updates, 93);
     }
 
     #[test]

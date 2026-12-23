@@ -6,8 +6,8 @@ A free desktop app that connects your flight simulator to Vela Air on your phone
 being written for X-Plane 11 and 12 and Microsoft Flight Simulator 2020 and 2024. The first release
 will be for Windows, with a Linux build. macOS comes later, and can be built from source meanwhile.
 
-> **Early development.** There is no release yet. The X-Plane link is built but has not been tried
-> with the real simulator. The Microsoft Flight Simulator link is not built.
+> **Early development.** There is no release yet. The links to X-Plane and Microsoft Flight Simulator
+> are built, but have not been tried with the real simulators.
 
 **For simulation only.** Never use simulator data for real navigation.
 
@@ -21,6 +21,14 @@ You need [Rust](https://rustup.rs).
 
 An aircraft circles west of Oxford until you press Ctrl+C. If nothing appears, send straight to the
 phone with its own address: `cargo run -- demo --send-to 192.168.1.20`.
+
+## Use Microsoft Flight Simulator
+
+Run `cargo run -- run` on the same computer. There is nothing to set up in the simulator, and it does
+not matter which you start first.
+
+To read it from another computer, the simulator's `SimConnect.xml` must have an IPv4 entry with the
+scope `global`. Then give its address: `cargo run -- run --msfs 192.168.1.5:500`.
 
 ## Use X-Plane
 

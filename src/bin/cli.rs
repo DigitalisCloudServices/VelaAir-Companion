@@ -31,11 +31,14 @@ struct Arguments {
 
 #[derive(Debug, Subcommand)]
 enum Command {
-    /// Send the aircraft from X-Plane.
+    /// Send the aircraft from X-Plane or Microsoft Flight Simulator.
     Run {
         /// X-Plane's address, when it is on another computer and is not found by itself.
         #[arg(long, value_name = "IP:PORT")]
         xplane: Option<SocketAddr>,
+        /// The address of Microsoft Flight Simulator, when it is on another computer.
+        #[arg(long, value_name = "IP:PORT")]
+        msfs: Option<SocketAddr>,
     },
     /// Fly a made-up aircraft, to check that your EFB app receives data.
     Demo,
@@ -70,7 +73,8 @@ async fn run(arguments: Arguments) -> Result<(), Box<dyn std::error::Error>> {
     let mut settings = settings(&arguments)?;
     let source = match arguments.command {
         Command::Demo => Source::Demo,
-        Command::Run { xplane } => {
+        Command::Run { xplane, msfs } => {
+            settings.msfs_address = msfs.or(settings.msfs_address);
             settings.xplane_address = xplane.or(settings.xplane_address);
             Source::Simulator
         }
