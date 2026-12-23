@@ -9,6 +9,17 @@ use crate::model::{Ownship, Traffic};
 /// Older than this, data is not sent: the simulator has stopped or gone.
 pub const STALE_AFTER: Duration = Duration::from_secs(2);
 
+/// Whether a simulator is sending.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Activity {
+    /// Data is arriving.
+    Live,
+    /// There is a simulator, but it is paused or has just stopped.
+    Quiet,
+    /// There is no simulator.
+    None,
+}
+
 /// A value and when it arrived.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Heard<T> {
@@ -44,6 +55,18 @@ pub struct Snapshot {
 }
 
 impl Snapshot {
+    /// Whether the simulator is sending.
+    #[must_use]
+    pub fn activity(&self) -> Activity {
+        if self.simulator.is_none() {
+            Activity::None
+        } else if self.fresh_ownship().is_some() {
+            Activity::Live
+        } else {
+            Activity::Quiet
+        }
+    }
+
     /// Our own aircraft, unless the news of it is stale.
     #[must_use]
     pub fn fresh_ownship(&self) -> Option<&Ownship> {
@@ -65,20 +88,24 @@ mod tests {
     #[tokio::test(start_paused = true)]
     async fn data_goes_stale_after_two_seconds() {
         let snapshot = Snapshot {
+            simulator: Some("X-Plane 11".into()),
             ownship: Some(Heard::now(demo::ownship(0.0))),
             traffic: Some(Heard::now(demo::traffic(0.0))),
             ..Snapshot::default()
         };
         tokio::time::advance(Duration::from_millis(1_999)).await;
+        assert_eq!(snapshot.activity(), Activity::Live);
         assert!(snapshot.fresh_ownship().is_some());
         assert_eq!(snapshot.fresh_traffic().len(), 1);
         tokio::time::advance(Duration::from_millis(1)).await;
+        assert_eq!(snapshot.activity(), Activity::Quiet);
         assert!(snapshot.fresh_ownship().is_none());
         assert_eq!(snapshot.fresh_traffic().len(), 0);
     }
 
     #[test]
     fn an_empty_snapshot_has_nothing() {
+        assert_eq!(Snapshot::default().activity(), Activity::None);
         assert!(Snapshot::default().fresh_ownship().is_none());
         assert_eq!(Snapshot::default().fresh_traffic().len(), 0);
     }

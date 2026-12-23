@@ -12,7 +12,7 @@ use crate::demo;
 use crate::efb::{message, output::Output};
 use crate::settings::Settings;
 use crate::simulator::{Heard, Snapshot};
-use crate::status::Status;
+use crate::status::{Status, simulator_line};
 use crate::xplane;
 
 /// Other aircraft are sent once a second, as the published format asks.
@@ -106,6 +106,7 @@ async fn send(
                 news.borrow().fresh_traffic().iter().filter_map(message::traffic).collect()
             }
             _ = status_due.tick() => {
+                output.tell(&simulator_line(&news.borrow()));
                 status.send_replace(describe(&news.borrow(), &output, &mut counted));
                 Vec::new()
             }

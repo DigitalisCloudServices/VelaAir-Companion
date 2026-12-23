@@ -55,7 +55,12 @@ fn service(computer: &str, port: u16) -> Result<ServiceInfo, mdns_sd::Error> {
     // macOS already gives its name as `name.local`.
     let computer = computer.split('.').next().unwrap_or_default();
     let host = format!("{computer}.local.");
-    let details = [("format", FORMAT_VERSION.to_string())];
+    // The host and port again, for an app whose search shows it these details and nothing else.
+    let details = [
+        ("format", FORMAT_VERSION.to_string()),
+        ("host", format!("{computer}.local")),
+        ("port", port.to_string()),
+    ];
     // No address here: the daemon fills in every address the computer has, and follows changes.
     let service = ServiceInfo::new(SERVICE_TYPE, computer, &host, "", port, &details[..])?;
     Ok(service.enable_addr_auto())
@@ -72,6 +77,8 @@ mod tests {
         assert_eq!(service.get_hostname(), "Sim-PC.local.");
         assert_eq!(service.get_port(), 49_002);
         assert_eq!(service.get_property_val_str("format"), Some("1"));
+        assert_eq!(service.get_property_val_str("host"), Some("Sim-PC.local"));
+        assert_eq!(service.get_property_val_str("port"), Some("49002"));
     }
 
     #[test]

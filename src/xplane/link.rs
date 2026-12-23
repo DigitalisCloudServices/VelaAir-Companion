@@ -19,6 +19,8 @@ use crate::simulator::{Heard, STALE_AFTER, Snapshot};
 /// Faster than the fastest rate we send at, so what we send is always recent.
 const POSITION_HZ: u8 = 30;
 const TRAFFIC_HZ: u8 = 1;
+/// Quiet for this long, X-Plane is taken to have been closed rather than paused or busy.
+const GONE_AFTER: Duration = Duration::from_secs(30);
 /// The version, asked for under number 0, which no traffic slot uses.
 const VERSION_INDEX: u32 = 0;
 const VERSION: &str = "sim/version/xplane_internal_version";
@@ -71,7 +73,9 @@ impl Link {
             tokio::select! {
                 _ = check.tick() => {
                     if self.is_silent() {
-                        news.send_if_modified(|n| n.simulator.take().is_some());
+                        if self.is_gone() {
+                            news.send_if_modified(|n| n.simulator.take().is_some());
+                        }
                         let candidates = candidates(chosen, *announced.borrow());
                         self.ask_next(&candidates).await;
                     }
@@ -96,6 +100,10 @@ impl Link {
 
     fn is_silent(&self) -> bool {
         self.heard_at.is_none_or(|at| at.elapsed() >= STALE_AFTER)
+    }
+
+    fn is_gone(&self) -> bool {
+        self.heard_at.is_none_or(|at| at.elapsed() >= GONE_AFTER)
     }
 
     /// Ask the next candidate for our own aircraft. The traffic waits until it answers.
@@ -225,14 +233,33 @@ mod tests {
         until(&mut news, |n| n.fresh_traffic().len() == 1).await;
         assert_eq!(news.borrow().simulator.as_deref(), Some("X-Plane 12"));
 
-        // X-Plane says nothing more, as when it is restarted.
-        until(&mut news, |n| n.simulator.is_none()).await;
+        // X-Plane says nothing more, as when it is restarted. It is not forgotten at once.
         timeout(PATIENCE, request(&xplane, b"RPOS\x0030\0")).await.unwrap();
         answers.send_to(&rpos_packet(), us).await.unwrap();
-        until(&mut news, |n| n.simulator.is_some()).await;
+        let updates = news.borrow().updates;
+        until(&mut news, |n| n.updates > updates).await;
+        assert!(news.borrow().simulator.is_some());
 
         task.abort();
         timeout(PATIENCE, request(&xplane, b"RPOS\x000\0")).await.unwrap();
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_quiet_xplane_is_asked_again_at_once_and_forgotten_later() {
+        let mut link = Link {
+            socket: UdpSocket::bind("127.0.0.1:0").await.unwrap(),
+            target: None,
+            attempts: 0,
+            heard_at: None,
+            watching: false,
+            traffic: TrafficTable::new(),
+        };
+        assert!(link.is_silent() && link.is_gone());
+        link.heard_at = Some(Instant::now());
+        tokio::time::advance(STALE_AFTER).await;
+        assert!(link.is_silent() && !link.is_gone());
+        tokio::time::advance(GONE_AFTER).await;
+        assert!(link.is_gone());
     }
 
     #[test]

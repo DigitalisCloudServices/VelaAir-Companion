@@ -75,6 +75,11 @@ the direct connection may send these lines. All are optional, and none can contr
 | `PONG,<number>` | The answer to the `PING,<number>` the companion sends every second. It gives the lag. |
 | `SEEN,<positions a second>,<attitudes a second>,<messages not understood>` | What has arrived |
 
+The companion also sends `SIM,<state>,<simulator>` every second, where the state is `LIVE`, `QUIET`
+or `NONE`. With the ping, it is the heartbeat: it goes on while the simulator is paused. So a pause
+never looks like a lost connection, and nobody has to reconnect. It never stands in for a position,
+which is only as fresh as its own last message.
+
 The status then covers the whole path: the simulator and its version, how often it sends, how old
 the last position is, and for each app its name, address, lag, skipped messages and what it says
 it received. An app that sends nothing still works, with less to show.
@@ -83,7 +88,7 @@ When the easy way does not work, there is always another one:
 
 | Problem | Way round it | State |
 |---|---|---|
-| Nothing: the network allows discovery | Find and connect, as above | Companion built; Vela Air planned |
+| Nothing: the network allows discovery | Find and connect, as above | Companion built; Vela Air built, not yet released |
 | The network blocks discovery, as guest Wi-Fi often does | Scan a QR code in the companion's window, or type the address it shows, with the fixed port | Planned |
 | The EFB app only listens for datagrams | Datagrams on every network, or to addresses the user gives | Built |
 | The EFB app announces itself, as ForeFlight does on UDP port 63093 | Send datagrams straight to it | Planned |
@@ -231,9 +236,6 @@ These follow Vela Air and the Pyronix integration, using the Rust equivalents.
 4. **Engine**: automatic choice of simulator.
 5. **Window**: the branded app, with settings, the address and QR code, and the installer.
 6. **Version 0.1.0**: the first release.
-
-Vela Air needs its own change to find and connect to the companion. It can be made at any time,
-because the demo flight is enough to test it.
 
 Later: macOS, GDL90 output for other EFB apps, a tray icon, an update check,
 and code signing for Windows and macOS.

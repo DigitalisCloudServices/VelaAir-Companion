@@ -38,8 +38,8 @@ Every five seconds the program prints how the connection is doing, from the simu
 Other EFB apps that read simulator data on UDP port 49002 should work too.
 
 The program also announces itself on the local network and accepts direct connections on TCP port
-49002. Vela Air cannot use that yet; see
-[Connecting](docs/ARCHITECTURE.md#connecting) for the plan.
+49002. The next Vela Air version uses that; see
+[Connecting](docs/ARCHITECTURE.md#connecting).
 
 ## How it works
 

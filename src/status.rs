@@ -6,6 +6,7 @@ use std::fmt;
 use std::time::Duration;
 
 use crate::efb::apps::AppStatus;
+use crate::simulator::{Activity, Snapshot};
 
 /// A picture of the whole connection, from the simulator to each app.
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -22,6 +23,17 @@ pub struct Status {
     pub apps: Vec<AppStatus>,
     /// True while no datagram can be sent.
     pub datagrams_failing: bool,
+}
+
+/// The line that tells a connected app whether the simulator is sending.
+#[must_use]
+pub fn simulator_line(news: &Snapshot) -> String {
+    let state = match news.activity() {
+        Activity::Live => "LIVE",
+        Activity::Quiet => "QUIET",
+        Activity::None => "NONE",
+    };
+    format!("SIM,{state},{}", news.simulator.as_deref().unwrap_or_default())
 }
 
 impl fmt::Display for Status {
@@ -67,6 +79,16 @@ fn write_app(f: &mut fmt::Formatter<'_>, app: &AppStatus) -> fmt::Result {
 mod tests {
     use super::*;
     use crate::efb::report::Seen;
+
+    #[test]
+    fn an_app_is_told_whether_the_simulator_is_sending() {
+        let mut news = Snapshot::default();
+        assert_eq!(simulator_line(&news), "SIM,NONE,");
+        news.simulator = Some("X-Plane 11".into());
+        assert_eq!(simulator_line(&news), "SIM,QUIET,X-Plane 11");
+        news.ownship = Some(crate::simulator::Heard::now(crate::demo::ownship(0.0)));
+        assert_eq!(simulator_line(&news), "SIM,LIVE,X-Plane 11");
+    }
 
     #[test]
     fn nothing_connected_is_said_plainly() {

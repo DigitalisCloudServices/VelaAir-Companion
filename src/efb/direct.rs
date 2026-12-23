@@ -3,8 +3,9 @@
 //! The direct connection: apps connect to this computer on a fixed TCP port and are sent data.
 //!
 //! Each line is one message in the same text format as the datagrams. The first line is a
-//! greeting: `VELASIM,<format version>,<program>,<program version>`. A `PING,<number>` follows
-//! every second. See [`super::report`] for the lines an app may send back.
+//! greeting: `VELASIM,<format version>,<program>,<program version>`. Every second there is a
+//! `PING,<number>`, the heartbeat, and a `SIM,<state>,<name>`, so an app can tell a paused simulator
+//! from a lost connection. See [`super::report`] for the lines an app may send back.
 
 use std::io;
 use std::net::{Ipv4Addr, SocketAddr};

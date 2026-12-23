@@ -46,6 +46,11 @@ impl Output {
         self.datagrams.is_failing()
     }
 
+    /// Send `line` only to the apps connected directly. Others would not understand it.
+    pub fn tell(&self, line: &str) {
+        self.direct.send(line);
+    }
+
     /// Send each of `messages` to every app.
     pub async fn send_all(&mut self, messages: &[String]) {
         for text in messages {
