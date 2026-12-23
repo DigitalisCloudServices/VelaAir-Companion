@@ -35,7 +35,10 @@ pub(super) fn data_rate(bytes_per_s: f64) -> String {
 pub(super) fn activity(status: &Status) -> &'static str {
     match status.activity {
         Activity::Live => "sending",
-        Activity::Quiet => "paused, or no flight loaded",
+        Activity::Quiet if status.ownship.is_none() => {
+            "connected, waiting for you to load a flight"
+        }
+        Activity::Quiet => "paused, or back in its menus",
         Activity::None => "looking for a simulator",
     }
 }
@@ -67,6 +70,10 @@ mod tests {
     fn every_activity_has_its_words() {
         let words = [Activity::Live, Activity::Quiet, Activity::None]
             .map(|a| activity(&Status { activity: a, ..Status::default() }));
-        assert_eq!(words, ["sending", "paused, or no flight loaded", "looking for a simulator"]);
+        let waiting = "connected, waiting for you to load a flight";
+        assert_eq!(words, ["sending", waiting, "looking for a simulator"]);
+        let ownship = Some(crate::demo::ownship(0.0));
+        let paused = Status { activity: Activity::Quiet, ownship, ..Status::default() };
+        assert_eq!(activity(&paused), "paused, or back in its menus");
     }
 }

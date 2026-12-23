@@ -31,7 +31,9 @@ pub(super) async fn attend(
 ) {
     tracing::info!(%address, "app connected");
     let reason = relay(stream, messages, &apps.join(address)).await.err();
-    tracing::info!(%address, ?reason, "app disconnected");
+    // Why it went is seldom of use: a phone that sleeps and an app that closes look the same.
+    tracing::debug!(%address, ?reason, "connection ended");
+    tracing::info!(%address, "app disconnected");
 }
 
 async fn relay(
