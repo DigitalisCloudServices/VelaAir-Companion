@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Which addresses the datagrams go to.
 
-use std::net::{IpAddr, Ipv4Addr, SocketAddr};
+use std::net::{IpAddr, Ipv4Addr, SocketAddr, UdpSocket};
 
 use if_addrs::IfAddr;
 
@@ -11,6 +11,26 @@ use if_addrs::IfAddr;
 pub fn resolve(chosen: &[IpAddr], port: u16) -> Vec<SocketAddr> {
     let addresses = if chosen.is_empty() { broadcast_addresses() } else { chosen.to_vec() };
     addresses.into_iter().map(|ip| SocketAddr::new(ip, port)).collect()
+}
+
+/// This computer's own addresses, for a person to type into an app. The likeliest is first.
+#[must_use]
+pub fn local_addresses() -> Vec<IpAddr> {
+    let interfaces = if_addrs::get_if_addrs().unwrap_or_default();
+    let own = interfaces.iter().filter(|i| !i.is_loopback() && !i.is_link_local());
+    let mut own: Vec<IpAddr> = own.map(if_addrs::Interface::ip).filter(IpAddr::is_ipv4).collect();
+    let main = main_address();
+    own.sort_by_key(|address| Some(*address) != main);
+    own
+}
+
+/// The address this computer uses to reach the internet, which is the one on the home network and
+/// not a virtual machine's. Nothing is sent to find it out.
+fn main_address() -> Option<IpAddr> {
+    let socket = UdpSocket::bind((Ipv4Addr::UNSPECIFIED, 0)).ok()?;
+    // An address kept for documentation: anywhere outside the home network would do.
+    socket.connect((Ipv4Addr::new(192, 0, 2, 1), 9)).ok()?;
+    socket.local_addr().ok().map(|address| address.ip())
 }
 
 /// The broadcast address of each network this computer is on.
@@ -58,6 +78,16 @@ mod tests {
     fn chosen_addresses_replace_broadcast() {
         let phone: IpAddr = [192, 168, 1, 20].into();
         assert_eq!(resolve(&[phone], 49002), vec![SocketAddr::new(phone, 49002)]);
+    }
+
+    #[test]
+    fn own_addresses_are_ones_another_device_can_use() {
+        let own = local_addresses();
+        assert!(own.iter().all(|a| a.is_ipv4() && !a.is_loopback()));
+        // A build machine may have no network at all.
+        if let Some(main) = main_address().filter(|main| own.contains(main)) {
+            assert_eq!(own[0], main);
+        }
     }
 
     #[test]

@@ -3,26 +3,54 @@
 //! What the app is doing now, for the window or the command line to show.
 
 use std::fmt;
+use std::net::{IpAddr, SocketAddr};
 use std::time::Duration;
 
+use serde::{Deserialize, Serialize};
+
 use crate::efb::apps::AppStatus;
+use crate::model::{Ownship, Traffic};
+use crate::settings::Settings;
 use crate::simulator::{Activity, Snapshot};
 
+/// One app connected directly, and how much it is being sent.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Transfer {
+    /// The app.
+    pub app: AppStatus,
+    /// Bytes sent to it each second.
+    pub bytes_per_s: f64,
+}
+
 /// A picture of the whole connection, from the simulator to each app.
-#[derive(Debug, Clone, Default, PartialEq)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct Status {
     /// The simulator's name. None while there is no simulator.
     pub simulator: Option<String>,
+    /// Whether it is sending.
+    pub activity: Activity,
     /// Positions received from the simulator each second.
     pub received_hz: f64,
     /// How old the last position is.
     pub age: Option<Duration>,
+    /// Our own aircraft, as last heard.
+    pub ownship: Option<Ownship>,
     /// Other aircraft.
-    pub traffic: usize,
+    pub traffic: Vec<Traffic>,
     /// Apps connected directly.
-    pub apps: Vec<AppStatus>,
+    pub apps: Vec<Transfer>,
+    /// Where datagrams go.
+    pub datagrams_to: Vec<SocketAddr>,
+    /// Bytes sent as datagrams each second.
+    pub datagrams_bytes_per_s: f64,
     /// True while no datagram can be sent.
     pub datagrams_failing: bool,
+    /// This computer's addresses, for a person to type into an app.
+    pub addresses: Vec<IpAddr>,
+    /// The settings in use.
+    pub settings: Settings,
+    /// The last log messages, oldest first.
+    pub messages: Vec<String>,
 }
 
 /// The line that tells a connected app whether the simulator is sending.
@@ -43,7 +71,7 @@ impl fmt::Display for Status {
             if let Some(age) = self.age {
                 write!(f, ", last one {} ms ago", age.as_millis())?;
             }
-            write!(f, ", {} other aircraft", self.traffic)?;
+            write!(f, ", {} other aircraft", self.traffic.len())?;
         } else {
             write!(f, "Looking for a simulator")?;
         }
@@ -53,7 +81,7 @@ impl fmt::Display for Status {
         if self.apps.is_empty() {
             write!(f, " | no app connected directly")?;
         }
-        self.apps.iter().try_for_each(|app| write_app(f, app))
+        self.apps.iter().try_for_each(|transfer| write_app(f, &transfer.app))
     }
 }
 
@@ -112,9 +140,9 @@ mod tests {
             simulator: Some("X-Plane 12".into()),
             received_hz: 29.6,
             age: Some(Duration::from_millis(12)),
-            traffic: 3,
-            apps: vec![app],
-            datagrams_failing: false,
+            traffic: vec![crate::demo::traffic(0.0).remove(0); 3],
+            apps: vec![Transfer { app, bytes_per_s: 0.0 }],
+            ..Status::default()
         };
         assert_eq!(
             status.to_string(),
@@ -127,7 +155,7 @@ mod tests {
     #[test]
     fn an_app_that_says_nothing_is_still_shown() {
         let app = AppStatus::new("192.168.1.20:5000".parse().unwrap());
-        let status = Status { apps: vec![app], ..Status::default() };
+        let status = Status { apps: vec![Transfer { app, bytes_per_s: 0.0 }], ..Status::default() };
         assert_eq!(status.to_string(), "Looking for a simulator | App at 192.168.1.20");
     }
 
@@ -137,7 +165,11 @@ mod tests {
         let address = "192.168.1.20:5000".parse().unwrap();
         let app = AppStatus { seen: Some(seen), ..AppStatus::new(address) };
         let simulator = Some("X-Plane".into());
-        let status = Status { simulator, apps: vec![app], ..Status::default() };
+        let status = Status {
+            simulator,
+            apps: vec![Transfer { app, bytes_per_s: 0.0 }],
+            ..Status::default()
+        };
         assert_eq!(
             status.to_string(),
             "X-Plane: 0 positions a second, 0 other aircraft \

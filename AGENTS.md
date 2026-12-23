@@ -6,7 +6,8 @@ Guidance for coding agents and people working in this repository. Read
 ## Rules
 
 1. **Work lands on `dev`.** Never push to `main`; merging `dev` to `main` publishes a release.
-2. **SI units inside.** Convert when reading a simulator, and in `efb::message`. Nowhere else.
+2. **SI units inside.** Convert when reading a simulator, and in `efb::message` and `tui`. Nowhere
+   else.
 3. **Wrong data is worse than no data.** Do not send a value you had to guess.
 4. **Input from the network is untrusted.** Check it where it arrives. No `unwrap`, `expect`,
    `panic`, indexing or `unsafe` outside tests.

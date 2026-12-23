@@ -8,12 +8,14 @@
 //! - `PONG,<number>`: the answer to our `PING,<number>`, which gives the lag.
 //! - `SEEN,<positions a second>,<attitudes a second>,<messages not understood>`: what arrived.
 
+use serde::{Deserialize, Serialize};
+
 /// Longer lines are thrown away.
 const MAX_LINE_BYTES: usize = 200;
 const MAX_NAME_CHARS: usize = 40;
 
 /// What an app says has reached it.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct Seen {
     /// Positions a second.
     pub position_hz: f32,

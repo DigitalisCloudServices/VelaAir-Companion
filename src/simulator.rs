@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The latest news from a simulator, which a link writes and the feed reads.
 
+use serde::{Deserialize, Serialize};
 use tokio::time::{Duration, Instant};
 
 use crate::model::{Ownship, Traffic};
@@ -10,13 +11,14 @@ use crate::model::{Ownship, Traffic};
 pub const STALE_AFTER: Duration = Duration::from_secs(2);
 
 /// Whether a simulator is sending.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Activity {
     /// Data is arriving.
     Live,
     /// There is a simulator, but it is paused or has just stopped.
     Quiet,
     /// There is no simulator.
+    #[default]
     None,
 }
 

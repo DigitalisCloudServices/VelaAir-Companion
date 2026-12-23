@@ -39,7 +39,22 @@ scope `global`. Then give its address: `cargo run -- run --msfs 192.168.1.5:500`
 X-Plane on another computer is found by itself on most networks. If it is not, give its address:
 `cargo run -- run --xplane 192.168.1.5:49000`.
 
-Every five seconds the program prints how the connection is doing, from the simulator to each app.
+## The screen
+
+The program shows the simulator, your aircraft, each connected app with its lag and data rate, the
+traffic around you, and the addresses an app can use to connect. The settings at the bottom left can
+be changed while it runs: `↑` and `↓` choose one, `←` and `→` change it, and `Enter` edits the
+addresses. They are kept for next time. `q` closes it.
+
+`--plain` prints a line every five seconds instead.
+
+### In the background
+
+| Command | What it does |
+|---|---|
+| `cargo run -- start` | Starts it in the background, so you can close the terminal |
+| `cargo run -- run` | Shows the one in the background. `q` closes only the screen. |
+| `cargo run -- stop` | Stops it |
 
 ## Other apps
 

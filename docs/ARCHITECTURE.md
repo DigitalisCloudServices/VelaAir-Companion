@@ -105,7 +105,7 @@ computer.
 |---|---|---|
 | `model` | The aircraft data types, in SI units and degrees | Built |
 | `settings` | The user's choices, in a TOML file | Built |
-| `efb::message` | Write the three text messages; the only place that uses feet and knots | Built |
+| `efb::message` | Write the three text messages; one of the two places that use feet and knots | Built |
 | `efb::output` | Every way out to an app, behind one `send` | Built |
 | `efb::direct` | The direct connection on TCP port 49002 | Built |
 | `efb::announce` | Announce the direct connection on the local network | Built |
@@ -122,6 +122,12 @@ computer.
 | `feed` | Send the simulator, or the demo, at the chosen rates and publish the status | Built |
 | `bin/cli` | The command line program | Built |
 | `simconnect` | Speak the SimConnect protocol over a named pipe or TCP | Built |
+| `monitor` | Turn counters into the status: rates, ages, bandwidth | Built |
+| `journal` | Keep the last log messages for the screen | Built |
+| `service` | The feed, the control connection and the settings they share | Built |
+| `control` | Let a screen in another process show and change the companion | Built |
+| `tui` | The terminal screen | Built |
+| `units` | Feet, knots and miles, for the messages and the screen | Built |
 | `engine` | Choose the simulator to follow when more than one is running | Built |
 | `ui`, `bin/window` | The Vela Air branded window | Planned |
 
@@ -158,6 +164,22 @@ release is checked against the real MSFS.
 
 [Tokio](https://tokio.rs) runs every link and the output on a few threads. The window runs on the main thread and only reads
 the status. A slow window can never delay the data.
+
+### One companion, any number of screens
+
+The companion is one process. Screens join it over TCP port 49003, which accepts connections from
+this computer only. It sends the status as one line of JSON a second, and takes two requests: use
+these settings, and stop.
+
+- `run` is a companion with a terminal screen. When one is already running, it joins that one.
+- `start` runs it in the background, and `stop` ends it. Phones stay connected while screens come
+  and go.
+- The desktop window will be one more screen on the same connection. It needs nothing new from the
+  companion.
+
+A setting changed on a screen is used at once and kept in the settings file. Only what it touches
+starts again, so changing a rate does not disconnect a phone. A line that is not a request ends the
+connection, because a web page can make a browser send to a port on its own computer.
 
 ### The window: egui
 
@@ -238,8 +260,9 @@ These follow Vela Air and the Pyronix integration, using the Rust equivalents.
 2. **X-Plane link** (built): tested against a fake X-Plane. The real X-Plane 11 is still to check.
 3. **MSFS link** (built): tested against a fake server. The real MSFS 2020 is still to check.
 4. **Engine** (built): automatic choice of simulator.
-5. **Window**: the branded app, with settings, the address and QR code, and the installer.
-6. **Version 0.1.0**: the first release.
+5. **Terminal screen and background mode** (built).
+6. **Window**: the branded app, with settings, the address and QR code, and the installer.
+7. **Version 0.1.0**: the first release.
 
 Later: macOS, GDL90 output for other EFB apps, a tray icon, an update check,
 and code signing for Windows and macOS.

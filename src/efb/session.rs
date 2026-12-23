@@ -72,6 +72,8 @@ async fn relay(
             },
         };
         timeout(STALLED_AFTER, writer.write_all(text.as_bytes())).await??;
+        let count = u64::try_from(text.len()).unwrap_or_default();
+        entry.update(|app| app.sent_bytes += count);
     }
 }
 

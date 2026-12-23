@@ -6,7 +6,7 @@ use std::io;
 use std::net::{IpAddr, SocketAddr};
 use std::path::{Path, PathBuf};
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 /// The port EFB apps listen on for simulator data.
 pub const EFB_PORT: u16 = 49_002;
@@ -15,7 +15,7 @@ pub const EFB_PORT: u16 = 49_002;
 pub const DIRECT_PORT: u16 = 49_002;
 
 /// Everything the user can change.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Settings {
     /// X-Plane on another computer; none means find it.
@@ -57,8 +57,8 @@ impl Default for Settings {
 /// Why the settings file could not be used.
 #[derive(Debug, thiserror::Error)]
 pub enum SettingsError {
-    /// The file could not be read.
-    #[error("cannot read the settings file {path}: {source}")]
+    /// The file could not be read or written.
+    #[error("cannot use the settings file {path}: {source}")]
     Io {
         /// The file.
         path: PathBuf,
@@ -104,6 +104,19 @@ impl Settings {
             Err(source) => Err(SettingsError::Io { path: path.into(), source }),
         }
     }
+
+    /// Write to `path`, creating its folder.
+    ///
+    /// # Errors
+    /// When the file cannot be written.
+    pub fn save(&self, path: &Path) -> Result<(), SettingsError> {
+        let fail = |source| SettingsError::Io { path: path.into(), source };
+        let text = toml::to_string_pretty(self).map_err(|e| fail(io::Error::other(e)))?;
+        if let Some(folder) = path.parent() {
+            std::fs::create_dir_all(folder).map_err(fail)?;
+        }
+        std::fs::write(path, text).map_err(fail)
+    }
 }
 
 #[cfg(test)]
@@ -130,6 +143,22 @@ mod tests {
         };
         assert_eq!(Settings::load(&path).unwrap(), expected);
         std::fs::remove_file(path).unwrap();
+    }
+
+    #[test]
+    fn settings_survive_a_save_and_load() {
+        let folder = scratch("roundtrip");
+        let path = folder.join("settings.toml");
+        let settings = Settings {
+            msfs_address: Some("192.168.1.6:500".parse().unwrap()),
+            send_to: vec!["192.168.1.7".parse().unwrap()],
+            traffic: false,
+            ..Settings::default()
+        };
+        settings.save(&path).unwrap();
+        assert_eq!(Settings::load(&path).unwrap(), settings);
+        assert!(settings.save(&folder).is_err());
+        std::fs::remove_dir_all(folder).unwrap();
     }
 
     #[test]

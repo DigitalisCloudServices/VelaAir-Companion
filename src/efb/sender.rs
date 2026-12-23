@@ -22,6 +22,7 @@ pub struct Sender {
     destinations: Vec<SocketAddr>,
     resolved_at: Instant,
     failing: bool,
+    sent_bytes: u64,
 }
 
 impl Sender {
@@ -33,13 +34,27 @@ impl Sender {
         let socket = UdpSocket::bind((Ipv4Addr::UNSPECIFIED, 0)).await?;
         socket.set_broadcast(true)?;
         let destinations = destination::resolve(&chosen, port);
-        Ok(Self { socket, chosen, port, destinations, resolved_at: Instant::now(), failing: false })
+        Ok(Self {
+            socket,
+            chosen,
+            port,
+            destinations,
+            resolved_at: Instant::now(),
+            failing: false,
+            sent_bytes: 0,
+        })
     }
 
     /// Where datagrams go now.
     #[must_use]
     pub fn destinations(&self) -> &[SocketAddr] {
         &self.destinations
+    }
+
+    /// Bytes sent since the socket was opened.
+    #[must_use]
+    pub fn sent_bytes(&self) -> u64 {
+        self.sent_bytes
     }
 
     /// True while no destination accepts data.
@@ -57,7 +72,10 @@ impl Sender {
         let mut delivered = false;
         for to in &self.destinations {
             match self.socket.send_to(text.as_bytes(), to).await {
-                Ok(_) => delivered = true,
+                Ok(count) => {
+                    delivered = true;
+                    self.sent_bytes += u64::try_from(count).unwrap_or_default();
+                }
                 Err(error) => tracing::debug!(%to, %error, "datagram not sent"),
             }
         }
@@ -84,7 +102,7 @@ mod tests {
         let count = efb.recv(&mut buffer).await.unwrap();
         assert_eq!(&buffer[..count], b"XATTx,1.0,2.0,3.0");
         assert!(!sender.is_failing());
-        assert_eq!(sender.destinations().len(), 1);
+        assert_eq!((sender.destinations().len(), sender.sent_bytes()), (1, 17));
     }
 
     #[tokio::test]

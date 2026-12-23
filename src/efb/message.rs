@@ -3,19 +3,16 @@
 //! The `XGPS`, `XATT` and `XTRAFFIC` text datagrams EFB apps read on UDP port 49002.
 //!
 //! Units follow the published format: `XGPS` is metres and metres per second, `XTRAFFIC` is feet,
-//! feet per minute and knots. This is the only place where anything leaves SI units.
+//! feet per minute and knots. Nothing but this and the screen leaves SI units.
 //!
 //! A value no aircraft can have gives no message at all. The receiving app then shows that the
 //! data stopped, which is honest; a wrong position is not.
 
 use crate::model::{Attitude, Position, Traffic};
+use crate::units::{M_PER_FT, MS_PER_FPM, MS_PER_KT};
 
 /// The sender name fused to each keyword.
 const NAME: &str = "Vela Air Companion";
-
-const M_PER_FT: f64 = 0.3048;
-const MS_PER_KT: f64 = 1852.0 / 3600.0;
-const MS_PER_FPM: f64 = M_PER_FT / 60.0;
 
 /// Below the Dead Sea to above any airliner, metres.
 const ALTITUDE_M: (f64, f64) = (-1_000.0, 20_000.0);

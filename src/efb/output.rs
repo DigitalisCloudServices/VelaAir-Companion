@@ -3,6 +3,7 @@
 //! Every way data reaches an EFB app, behind one `send`.
 
 use std::io;
+use std::net::SocketAddr;
 
 use super::announce::Announcement;
 use super::apps::AppStatus;
@@ -15,7 +16,8 @@ use crate::settings::Settings;
 pub struct Output {
     direct: DirectServer,
     datagrams: Sender,
-    _announcement: Option<Announcement>,
+    announcement: Option<Announcement>,
+    settings: Settings,
 }
 
 impl Output {
@@ -30,8 +32,42 @@ impl Output {
         Ok(Self {
             direct: DirectServer::start(port),
             datagrams,
-            _announcement: settings.announce.then(|| Announcement::start(port)).flatten(),
+            announcement: settings.announce.then(|| Announcement::start(port)).flatten(),
+            settings: settings.clone(),
         })
+    }
+
+    /// Change to `new`. Whatever does not differ is left as it is, so connected apps stay connected.
+    ///
+    /// # Errors
+    /// When the operating system refuses a UDP socket. The old datagram settings then stay.
+    pub async fn apply(&mut self, new: &Settings) -> io::Result<()> {
+        if (new.direct_port, new.announce) != (self.settings.direct_port, self.settings.announce) {
+            if new.direct_port != self.settings.direct_port {
+                self.direct = DirectServer::start(new.direct_port);
+            }
+            // The old announcement goes first, so that the two never contradict each other.
+            self.announcement = None;
+            self.announcement =
+                new.announce.then(|| Announcement::start(new.direct_port)).flatten();
+        }
+        if (&new.send_to, new.port) != (&self.settings.send_to, self.settings.port) {
+            self.datagrams = Sender::open(new.send_to.clone(), new.port).await?;
+        }
+        self.settings = new.clone();
+        Ok(())
+    }
+
+    /// Where datagrams go now.
+    #[must_use]
+    pub fn destinations(&self) -> &[SocketAddr] {
+        self.datagrams.destinations()
+    }
+
+    /// Bytes sent as datagrams since their settings last changed.
+    #[must_use]
+    pub fn datagram_bytes(&self) -> u64 {
+        self.datagrams.sent_bytes()
     }
 
     /// The apps that are connected directly.
@@ -68,6 +104,32 @@ mod tests {
     use tokio::io::{AsyncBufReadExt, BufReader};
     use tokio::net::{TcpListener, TcpStream, UdpSocket};
     use tokio::time::sleep;
+
+    #[tokio::test]
+    async fn a_change_keeps_what_it_does_not_touch() {
+        let local = |port| Settings {
+            send_to: vec![Ipv4Addr::LOCALHOST.into()],
+            port,
+            direct_port: 0,
+            announce: false,
+            ..Settings::default()
+        };
+        let mut output = Output::open(&local(9)).await.unwrap();
+        output.send_all(&["hello".into()]).await;
+        output.apply(&Settings { position_hz: 5, ..local(9) }).await.unwrap();
+        // Still the same socket, which has sent this much.
+        assert_eq!(output.datagram_bytes(), 5);
+        output.apply(&local(10)).await.unwrap();
+        assert_eq!(output.destinations()[0].port(), 10);
+        let free = TcpListener::bind("127.0.0.1:0").await.unwrap().local_addr().unwrap().port();
+        let moved = Settings { direct_port: free, announce: true, ..local(10) };
+        output.apply(&moved).await.unwrap();
+        assert!(output.announcement.is_some());
+        sleep(Duration::from_millis(50)).await;
+        assert!(TcpStream::connect(("127.0.0.1", free)).await.is_ok());
+        output.apply(&Settings { announce: false, ..moved }).await.unwrap();
+        assert!(output.announcement.is_none());
+    }
 
     #[tokio::test]
     async fn one_send_reaches_both_kinds_of_app() {

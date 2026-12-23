@@ -7,10 +7,12 @@ use std::net::SocketAddr;
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
+use serde::{Deserialize, Serialize};
+
 use super::report::Seen;
 
 /// One connected app.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct AppStatus {
     /// Its address on the network.
     pub address: SocketAddr,
@@ -18,6 +20,8 @@ pub struct AppStatus {
     pub name: Option<String>,
     /// The time for a message to reach the app and an answer to come back.
     pub round_trip: Option<Duration>,
+    /// Bytes sent to it since it connected.
+    pub sent_bytes: u64,
     /// Messages it was too slow to be sent.
     pub skipped: u64,
     /// What it says has reached it.
@@ -28,7 +32,7 @@ impl AppStatus {
     /// An app that has only just connected.
     #[must_use]
     pub fn new(address: SocketAddr) -> Self {
-        Self { address, name: None, round_trip: None, skipped: 0, seen: None }
+        Self { address, name: None, round_trip: None, sent_bytes: 0, skipped: 0, seen: None }
     }
 }
 
