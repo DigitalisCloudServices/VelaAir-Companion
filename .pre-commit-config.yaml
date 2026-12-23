@@ -25,6 +25,8 @@ repos:
     rev: v2.4.3
     hooks:
       - id: codespell
+        # The terminal library's name.
+        args: [--ignore-words-list=ratatui]
         exclude: ^(Cargo\.lock|.*\.svg)$
 
   - repo: https://github.com/fsfe/reuse-tool
